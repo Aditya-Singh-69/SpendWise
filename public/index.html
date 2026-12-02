@@ -212,7 +212,7 @@ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim
 const nowLocal=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
 let sid=localStorage.getItem('sw_id'),sname='',authed=false,charts={},F={category:'Food & drinks',need_want:'Need',planned_impulse:'Planned',trigger_type:'None'};
 
-async function api(p,o={}){const r=await fetch('/api'+p,{headers:{'Content-Type':'application/json'},...o});const j=await r.json();if(r.status===401&&authed){location.reload();return}if(!r.ok)throw new Error(j.error||'Something went wrong');return j}
+async function api(p,o={}){const r=await fetch('/api'+p,{headers:{'Content-Type':'application/json'},...o});const j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong');return j}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2400)}
 
 /* date and time entry: DD/MM/YYYY and hh:mm AM/PM */
@@ -270,17 +270,17 @@ async function enter(id){
     const st=await api('/students/'+encodeURIComponent(id.trim()));sname=st.name||'';
     sid=id.trim().toUpperCase();localStorage.setItem('sw_id',sid);authed=true;
     $('#landing').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').classList.remove('hidden');$('#fab').classList.remove('hidden');
-    $('#idChip').textContent=(sname?sname+', ID ':'ID ')+sid;showSurvey();await load();
+    $('#idChip').textContent=(sname?sname+', ':'')+sid;showSurvey();await load();
   }catch(err){$('#authErr').textContent=err.message;localStorage.removeItem('sw_id')}
 }
-const doLogin=async()=>{$('#authErr').textContent='';try{await api('/login',{method:'POST',body:JSON.stringify({id:$('#idIn').value})});await enter($('#idIn').value)}catch(e){$('#authErr').textContent=e.message}};
+const doLogin=()=>{$('#authErr').textContent='';enter($('#idIn').value)};
 $('#loginBtn').onclick=doLogin;
 $('#idIn').onkeydown=e=>{if(e.key==='Enter')doLogin()};
 const makeId=async()=>{const name=$('#nameIn').value.trim();if(!name){$('#authErr').textContent='Please enter your name first.';$('#nameIn').focus();return}
   try{const {id}=await api('/students',{method:'POST',body:JSON.stringify({name})});toast('Welcome, '+name+'! Your ID is '+id+'. Save it.');enter(id)}catch(e){$('#authErr').textContent=e.message}};
 $('#newBtn').onclick=makeId;
 $('#nameIn').onkeydown=e=>{if(e.key==='Enter')makeId()};
-$('#out').onclick=async()=>{try{await api('/logout',{method:'POST'})}catch(e){}localStorage.removeItem('sw_id');location.reload()};
+$('#out').onclick=()=>{localStorage.removeItem('sw_id');location.reload()};
 
 async function load(){
   const a=await api(`/students/${sid}/analysis`);
@@ -335,7 +335,7 @@ const SURVEY_BASE='https://docs.google.com/forms/d/e/1FAIpQLSf2uRfuY2xCh4HJx94U4
 const SURVEY_ID_ENTRY='entry.930065716';
 const SURVEY_NAME_ENTRY='';   // paste the Name question's entry code here, e.g. 'entry.123456789'
 // Post-pilot form. To pre-fill the name, replace this with the form's pre-filled link made with TESTNAME typed in Your Name (and SW-TEST01 in the ID question, if it has one)
-const POST_SURVEY_LINK='https://docs.google.com/forms/d/e/1FAIpQLSeif8lcdK61f7cao2_vgNmoaFtrsZUjVQg5tw2ueZuLOjv2fQ/viewform?usp=pp_url&entry.230349686=I+have+read+the+above+and+I+agree+to+take+part+voluntarily.&entry.2090362824=TESTNAME';
+const POST_SURVEY_LINK='https://docs.google.com/forms/d/e/1FAIpQLSeif8lcdK61f7cao2_vgNmoaFtrsZUjVQg5tw2ueZuLOjv2fQ/viewform';
 function postLink(){
   if(!POST_SURVEY_LINK)return '';
   try{
@@ -365,7 +365,7 @@ $('#logo').onclick=e=>{
 };
 $('#backBtn').onclick=showApp;
 
-api('/me').then(m=>m&&enter(m.id)).catch(()=>{});
+if(sid)enter(sid);
 </script>
 </body>
 </html>
